@@ -58,6 +58,37 @@ const parseStringArray = (value: unknown): string[] => {
 
 const isMedia = (value: unknown): value is WordpressMediaResponse => typeof value === "object" && value !== null;
 
+const pickFirstMetaValue = (value: unknown): unknown => {
+  if (!Array.isArray(value)) {
+    return value;
+  }
+  const firstMeaningful = value.find((entry) => entry !== undefined && entry !== null && entry !== "");
+  return firstMeaningful ?? value[0];
+};
+
+const metaValueToString = (value: unknown): string => {
+  const candidate = pickFirstMetaValue(value);
+  if (typeof candidate === "string") {
+    return candidate;
+  }
+  if (typeof candidate === "number" || typeof candidate === "boolean") {
+    return String(candidate);
+  }
+  return "";
+};
+
+const metaValueToNumber = (value: unknown): number | undefined => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  const stringValue = metaValueToString(value);
+  if (!stringValue) {
+    return undefined;
+  }
+  const parsed = Number(stringValue);
+  return Number.isNaN(parsed) ? undefined : parsed;
+};
+
 const extractFeaturedImage = (embedded: WordpressProjectResponse["_embedded"]) => {
   if (!embedded || !Array.isArray(embedded["wp:featuredmedia"])) {
     return "";
@@ -66,24 +97,36 @@ const extractFeaturedImage = (embedded: WordpressProjectResponse["_embedded"]) =
   return resolveAssetUrl(media?.source_url ?? "");
 };
 
+const hiddenStatuses = new Set([
+  "draft",
+  "pending",
+  "private",
+  "archived",
+  "inactive",
+  "trash",
+]);
+
 const mapWordpressProject = (project: WordpressProjectResponse): Project => {
   const meta = project.meta ?? {};
-  const link = meta["project_link"];
-  const sortOrderValue = meta["project_sort_order"] ?? project.menu_order ?? 0;
+  const linkValue = metaValueToString(meta["project_link"]);
+  const metaSortOrder = metaValueToNumber(meta["project_sort_order"]);
+  const menuOrder = metaValueToNumber(project.menu_order) ?? 0;
   const tagsValue = meta["project_tags"] ?? meta["project_tech_stack"];
   const techStackValue = meta["project_tech_stack"] ?? meta["project_tags"];
-  const statusValue = meta["project_status"] ?? project.status;
+  const statusValue = metaValueToString(meta["project_status"] ?? project.status);
+  const descriptionFallback = metaValueToString(meta["project_description"]);
+  const imageMetaValue = metaValueToString(meta["project_image"]);
 
   return {
     id: String(project.id),
     name: decode(stripHtml(project.title?.rendered ?? project.slug ?? "")) || project.slug,
-    description: stripHtml(project.content?.rendered ?? (typeof meta["project_description"] === "string" ? (meta["project_description"] as string) : "")),
-    link: typeof link === "string" && link.length > 0 ? link : project.link ?? "",
-    image: extractFeaturedImage(project._embedded) || resolveAssetUrl(typeof meta["project_image"] === "string" ? (meta["project_image"] as string) : ""),
+    description: stripHtml(project.content?.rendered ?? descriptionFallback),
+    link: linkValue.length > 0 ? linkValue : project.link ?? "",
+    image: extractFeaturedImage(project._embedded) || resolveAssetUrl(imageMetaValue),
     tags: parseStringArray(tagsValue),
     techStack: parseStringArray(techStackValue),
-    status: typeof statusValue === "string" ? statusValue : "published",
-    sortOrder: Number(sortOrderValue) || 0,
+    status: statusValue || "published",
+    sortOrder: metaSortOrder ?? menuOrder,
   };
 };
 
@@ -107,6 +150,9 @@ export const fetchProjects = async () => {
 
   return wordpressProjects
     .map(mapWordpressProject)
-    .filter((project) => project.status === "published" || project.status === "publish" || !project.status)
+    .filter((project) => {
+      const normalizedStatus = (project.status ?? "").toLowerCase();
+      return !hiddenStatuses.has(normalizedStatus);
+    })
     .sort((a, b) => a.sortOrder - b.sortOrder);
 };
