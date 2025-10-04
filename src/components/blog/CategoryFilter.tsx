@@ -25,8 +25,8 @@ const CategoryFilter = ({
         onClick={() => onSelect(category)}
         className={
           selected === category
-            ? "px-5 py-2.5 rounded-full text-sm font-medium bg-accent text-white shadow-lg shadow-accent-soft"
-            : "px-5 py-2.5 rounded-full text-sm font-medium bg-white text-neutral-600 hover:bg-neutral-50 border border-neutral-200"
+            ? "px-5 py-2.5 rounded-full text-sm font-medium bg-accent text-white shadow-lg shadow-accent-soft transition-colors dark:shadow-accent/30"
+            : "px-5 py-2.5 rounded-full text-sm font-medium border border-neutral-200 bg-white text-neutral-600 transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
         }
       >
         {category}
@@ -36,3 +36,4 @@ const CategoryFilter = ({
 );
 
 export default memo(CategoryFilter);
+

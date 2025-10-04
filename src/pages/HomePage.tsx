@@ -71,7 +71,7 @@ export const HomePage = () => {
   }, [regularPosts, currentPage]);
 
   return (
-    <div className="bg-white">
+    <div className="transition-colors">
       <Seo
         title="Software Engineer & Mobile Developer"
         description="Exploring mobile development, the Apple ecosystem, and building great software experiences."
@@ -82,12 +82,12 @@ export const HomePage = () => {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-12"
+          className="mb-12 text-center"
         >
-          <h1 className="text-3xl font-bold tracking-tight text-neutral-950 md:text-6xl bg-gradient-to-r from-neutral-900 via-accent to-neutral-900 bg-clip-text text-transparent pb-4">
+          <h1 className="bg-gradient-to-r from-neutral-900 via-accent to-neutral-900 bg-clip-text pb-4 text-3xl font-bold tracking-tight text-transparent transition-colors dark:from-white dark:via-accent-soft dark:to-white md:text-6xl">
             Software Engineer & Mobile Developer
           </h1>
-          <p className="text-lg leading-relaxed text-neutral-600">
+          <p className="text-lg leading-relaxed text-neutral-600 transition-colors dark:text-neutral-300">
             Exploring mobile development, the Apple ecosystem, and building
             great software experiences
           </p>
@@ -109,15 +109,15 @@ export const HomePage = () => {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.2 }}
-            className="text-center space-y-4"
+            className="space-y-4 text-center"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.4em] text-neutral-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.4em] text-neutral-500 transition-colors dark:text-neutral-400">
               Latest writing
             </p>
-            <h2 className="text-3xl font-semibold text-neutral-950">
+            <h2 className="text-3xl font-semibold text-neutral-950 transition-colors dark:text-white">
               Explore by focus area
             </h2>
-            <p className="mx-auto max-w-2xl text-sm text-neutral-600">
+            <p className="mx-auto max-w-2xl text-sm text-neutral-600 transition-colors dark:text-neutral-300">
               Filter stories across mobile development, Apple craftsmanship, and
               the tooling behind resilient apps.
             </p>
@@ -134,17 +134,17 @@ export const HomePage = () => {
               {Array.from({ length: 6 }).map((_, index) => (
                 <div
                   key={index}
-                  className="animate-pulse space-y-4 rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-subtle/40"
+                  className="animate-pulse space-y-4 rounded-3xl border border-neutral-200/80 bg-white p-6 shadow-subtle/40 transition-colors dark:border-neutral-800/80 dark:bg-neutral-900/50"
                 >
-                  <div className="h-48 rounded-2xl bg-neutral-200/80" />
-                  <div className="h-4 w-2/3 rounded-full bg-neutral-200" />
-                  <div className="h-4 w-full rounded-full bg-neutral-200/80" />
-                  <div className="h-4 w-3/5 rounded-full bg-neutral-200/70" />
+                  <div className="h-48 rounded-2xl bg-neutral-200/80 dark:bg-neutral-800/60" />
+                  <div className="h-4 w-2/3 rounded-full bg-neutral-200 dark:bg-neutral-800" />
+                  <div className="h-4 w-full rounded-full bg-neutral-200/80 dark:bg-neutral-800/70" />
+                  <div className="h-4 w-3/5 rounded-full bg-neutral-200/70 dark:bg-neutral-800/60" />
                 </div>
               ))}
             </div>
           ) : isError ? (
-            <div className="col-span-full mt-6 rounded-3xl border border-dashed border-neutral-300 bg-white/80 p-10 text-center text-neutral-500">
+            <div className="col-span-full mt-6 rounded-3xl border border-dashed border-neutral-300 bg-white/80 p-10 text-center text-neutral-500 transition-colors dark:border-neutral-700 dark:bg-neutral-900/60 dark:text-neutral-400">
               Unable to load posts right now. Try again in a moment.
             </div>
           ) : (
@@ -163,7 +163,7 @@ export const HomePage = () => {
           )}
 
           {isEmpty ? (
-            <div className="rounded-3xl border border-dashed border-neutral-300 bg-white/80 p-12 text-center text-neutral-500">
+            <div className="rounded-3xl border border-dashed border-neutral-300 bg-white/80 p-12 text-center text-neutral-500 transition-colors dark:border-neutral-700 dark:bg-neutral-900/60 dark:text-neutral-400">
               No posts found in this category yet.
             </div>
           ) : null}
@@ -179,7 +179,7 @@ export const HomePage = () => {
               >
                 Previous
               </Button>
-              <div className="flex items-center gap-2 text-sm text-neutral-600">
+              <div className="flex items-center gap-2 text-sm text-neutral-600 transition-colors dark:text-neutral-300">
                 {Array.from({ length: totalPages }).map((_, index) => {
                   const pageNumber = index + 1;
                   const isActive = pageNumber === currentPage;
@@ -190,8 +190,8 @@ export const HomePage = () => {
                       onClick={() => setCurrentPage(pageNumber)}
                       className={
                         isActive
-                          ? 'rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white'
-                          : 'rounded-full px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'
+                          ? "rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white"
+                          : "rounded-full px-3 py-1 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
                       }
                     >
                       {pageNumber}

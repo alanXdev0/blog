@@ -30,7 +30,7 @@
       content="Notes on mobile engineering, Apple platforms, and the systems that help teams ship intentional product experiences."
     />
     <meta name="twitter:image" content="https://blog.alananaya.dev/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#F5F6F8" />
     <title>Alan Anaya | Mobile Dev Notes</title>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-5NEKJEXL2R"></script>
     <script>
@@ -39,6 +39,25 @@
       gtag('js', new Date());
 
       gtag('config', 'G-5NEKJEXL2R');
+    </script>
+    <script>
+      (function () {
+        const storageKey = "alan-theme";
+        try {
+          const storedTheme = localStorage.getItem(storageKey);
+          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const theme = storedTheme === "light" || storedTheme === "dark" ? storedTheme : prefersDark ? "dark" : "light";
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          document.documentElement.dataset.theme = theme;
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) {
+            metaTheme.setAttribute("content", theme === "dark" ? "#020617" : "#F5F6F8");
+          }
+        } catch (error) {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
     </script>
   </head>
   <body>

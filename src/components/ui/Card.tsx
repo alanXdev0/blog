@@ -8,7 +8,7 @@ interface CardProps {
 }
 
 export const Card = ({ children, className, as: Component = 'article' }: CardProps) => (
-  <Component className={clsx('rounded-3xl bg-white shadow-subtle/40 ring-1 ring-black/5', className)}>
+  <Component className={clsx('rounded-3xl bg-white shadow-subtle/40 ring-1 ring-black/5 transition-colors dark:bg-neutral-900 dark:ring-white/10', className)}>
     {children}
   </Component>
 );
@@ -40,3 +40,4 @@ interface CardContentProps {
 export const CardContent = ({ children, className }: CardContentProps) => (
   <div className={clsx('space-y-3 p-6 md:p-8', className)}>{children}</div>
 );
+

@@ -35,12 +35,12 @@ export const PostDetailPage = () => {
         <Seo title="Loading article" canonical={canonicalPath} noIndex />
         <div className="mx-auto max-w-4xl px-6 py-16">
           <div className="animate-pulse space-y-8">
-            <div className="h-8 w-3/4 rounded bg-neutral-200" />
-            <div className="h-64 rounded bg-neutral-200" />
+            <div className="h-8 w-3/4 rounded bg-neutral-200 dark:bg-neutral-800" />
+            <div className="h-64 rounded bg-neutral-200 dark:bg-neutral-800" />
             <div className="space-y-4">
-              <div className="h-4 rounded bg-neutral-200" />
-              <div className="h-4 rounded bg-neutral-200" />
-              <div className="h-4 w-5/6 rounded bg-neutral-200" />
+              <div className="h-4 rounded bg-neutral-200 dark:bg-neutral-800" />
+              <div className="h-4 rounded bg-neutral-200 dark:bg-neutral-800" />
+              <div className="h-4 w-5/6 rounded bg-neutral-200 dark:bg-neutral-800" />
             </div>
           </div>
         </div>
@@ -53,11 +53,11 @@ export const PostDetailPage = () => {
       <>
         <Seo title="Post not available" canonical={canonicalPath} noIndex />
         <div className="mx-auto max-w-4xl px-6 py-16 text-center">
-          <h1 className="mb-4 text-3xl font-semibold text-neutral-900">Post not available</h1>
-          <p className="mb-6 text-sm text-neutral-500">
+          <h1 className="mb-4 text-3xl font-semibold text-neutral-900 transition-colors dark:text-white">Post not available</h1>
+          <p className="mb-6 text-sm text-neutral-500 transition-colors dark:text-neutral-400">
             The story might have been unpublished or is still in draft mode.
           </p>
-          <Link to="/" className="text-sm font-medium text-accent">
+          <Link to="/" className="text-sm font-medium text-accent transition-colors hover:text-accent-soft">
             Back to home
           </Link>
         </div>
@@ -81,19 +81,19 @@ export const PostDetailPage = () => {
       <motion.article
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="mx-auto max-w-4xl px-6 py-12 text-neutral-900 transition-colors"
+        className="mx-auto max-w-4xl px-6 py-12 text-neutral-900 transition-colors dark:text-neutral-100"
       >
         <Link
           to="/"
-          className="mb-8 inline-flex items-center gap-2 text-neutral-600 transition-colors hover:text-neutral-900"
+          className="mb-8 inline-flex items-center gap-2 text-neutral-600 transition-colors hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to all posts
         </Link>
 
         <header className="mb-12 space-y-6">
-          <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-500">
-            <span className="rounded-full border border-accent-soft/50 bg-accent-soft/20 px-3 py-1 text-xs font-medium text-accent">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-500 transition-colors dark:text-neutral-400">
+            <span className="rounded-full border border-accent-soft/50 bg-accent-soft/20 px-3 py-1 text-xs font-medium text-accent dark:border-accent/40 dark:bg-accent/15 dark:text-accent-soft">
               {post.category}
             </span>
             <span className="flex items-center gap-2">
@@ -106,10 +106,14 @@ export const PostDetailPage = () => {
             </span>
           </div>
 
-          <h1 className="text-4xl font-bold leading-tight text-neutral-900 md:text-5xl">{post.title}</h1>
+          <h1 className="text-4xl font-bold leading-tight text-neutral-900 transition-colors dark:text-white md:text-5xl">
+            {post.title}
+          </h1>
 
           {post.excerpt ? (
-            <p className="text-xl leading-relaxed text-neutral-600">{post.excerpt}</p>
+            <p className="text-xl leading-relaxed text-neutral-600 transition-colors dark:text-neutral-300">
+              {post.excerpt}
+            </p>
           ) : null}
         </header>
 
@@ -119,18 +123,18 @@ export const PostDetailPage = () => {
           </div>
         ) : null}
 
-        <div className="prose prose-lg max-w-none pb-12 text-neutral-800">
+        <div className="space-y-6 pb-12 text-neutral-800 transition-colors dark:text-neutral-200">
           <ReactMarkdown components={markdownComponents}>{post.content}</ReactMarkdown>
         </div>
 
         {formattedTags.length > 0 ? (
-          <div className="border-t border-neutral-200 pt-8">
-            <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-600">
-              <TagIcon className="h-4 w-4 text-neutral-400" />
+          <div className="border-t border-neutral-200 pt-8 transition-colors dark:border-neutral-800">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-600 transition-colors dark:text-neutral-300">
+              <TagIcon className="h-4 w-4 text-neutral-400 dark:text-neutral-500" />
               {formattedTags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-sm text-neutral-700"
+                  className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-sm text-neutral-700 transition-colors dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
                 >
                   {tag}
                 </span>
@@ -143,7 +147,6 @@ export const PostDetailPage = () => {
   );
 };
 
-
 const markdownComponents: Components = {
   h1: (props) => <h1 className="mt-10 text-3xl font-bold" {...props} />,
   h2: (props) => <h2 className="mt-8 text-2xl font-semibold" {...props} />,
@@ -151,11 +154,11 @@ const markdownComponents: Components = {
   p: (props) => <p className="mb-4 leading-relaxed" {...props} />,
   code: ({ inline, ...props }: { inline?: boolean } & HTMLAttributes<HTMLElement>) =>
     inline ? (
-      <code className="rounded bg-neutral-100 px-2 py-1 text-sm text-accent" {...props} />
+      <code className="rounded bg-neutral-100 px-2 py-1 text-sm text-accent transition-colors dark:bg-neutral-800 dark:text-accent-soft" {...props} />
     ) : (
       <code className="block rounded-lg bg-neutral-950 p-4 text-sm text-neutral-100" {...props} />
     ),
-  a: (props) => <a className="text-accent underline" {...props} />,
+  a: (props) => <a className="text-accent underline transition-colors hover:text-accent-soft" {...props} />,
   ul: (props) => <ul className="mb-4 list-disc space-y-2 pl-5" {...props} />,
   ol: (props) => <ol className="mb-4 list-decimal space-y-2 pl-5" {...props} />,
 };

@@ -19,15 +19,15 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => (
         ))}
       </div>
       <div className="space-y-2">
-        <h3 className="text-2xl font-semibold text-neutral-950">{project.name}</h3>
-        <p className="text-sm text-neutral-600">{project.description}</p>
+        <h3 className="text-2xl font-semibold text-neutral-950 transition-colors dark:text-white">{project.name}</h3>
+        <p className="text-sm text-neutral-600 transition-colors dark:text-neutral-300">{project.description}</p>
       </div>
       <div className="pt-4">
         <Link
           to={project.link}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 text-sm font-medium text-accent transition-colors hover:text-accent-soft"
+          className="inline-flex items-center gap-2 text-sm font-medium text-accent transition-colors hover:text-accent-soft dark:text-accent-soft dark:hover:text-accent"
         >
           View project -&gt;
         </Link>
@@ -35,3 +35,4 @@ export const ProjectCard = ({ project, className }: ProjectCardProps) => (
     </CardContent>
   </Card>
 );
+

@@ -6,8 +6,16 @@
   color-scheme: light;
 }
 
+.dark {
+  color-scheme: dark;
+}
+
+html {
+  @apply bg-neutral-100 text-neutral-900 transition-colors duration-300 dark:bg-neutral-950 dark:text-neutral-100;
+}
+
 body {
-  @apply bg-neutral-100 text-neutral-900 font-sans antialiased;
+  @apply bg-neutral-100 text-neutral-900 font-sans antialiased transition-colors duration-300 dark:bg-neutral-950 dark:text-neutral-100;
 }
 
 main {
@@ -15,5 +23,5 @@ main {
 }
 
 * {
-  @apply outline-none focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:ring-offset-4 focus-visible:ring-offset-white;
+  @apply outline-none focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:ring-offset-4 focus-visible:ring-offset-white dark:focus-visible:ring-offset-neutral-900;
 }

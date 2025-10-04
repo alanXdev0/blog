@@ -18,12 +18,9 @@ const sizeStyles: Record<ButtonSize, string> = {
 };
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary:
-    "bg-accent text-white shadow-subtle hover:bg-accent-soft hover:text-neutral-900 transition-colors",
-  ghost:
-    "bg-transparent text-neutral-900 hover:bg-neutral-100/60 transition-colors",
-  outline:
-    "border border-neutral-300 text-neutral-900 hover:bg-neutral-100/80 transition-colors",
+  primary: "bg-accent text-white shadow-subtle transition-colors hover:bg-accent-soft hover:text-neutral-900 dark:bg-accent dark:hover:bg-accent-soft dark:hover:text-neutral-950",
+  ghost: "bg-transparent text-neutral-900 transition-colors hover:bg-neutral-100/60 dark:text-neutral-200 dark:hover:bg-neutral-900/60",
+  outline: "border border-neutral-300 text-neutral-900 transition-colors hover:bg-neutral-100/80 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800/80",
 };
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -56,3 +53,4 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = "Button";
 
 export default Button;
+
