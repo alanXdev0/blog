@@ -1,7 +1,6 @@
-import TurndownService from "turndown";
-import { decode } from "he";
-import { wordpressFetch, resolveAssetUrl, useMockData } from "@/lib/apiClient";
+import { fetchStrapi, unwrapStrapi, resolveAssetUrl, type StrapiData } from "@/lib/strapiClient";
 import type { Post, PostCategory, PostTag } from "@/types/content";
+import { useMockData } from "@/lib/apiClient"; // We might want to move this flag or remove it later
 import { mockPosts } from "@/lib/mockData";
 
 export interface PostFilterOptions {
@@ -10,55 +9,33 @@ export interface PostFilterOptions {
   search?: string;
 }
 
-interface WordpressRenderableField {
-  rendered?: string;
-}
-
-interface WordpressTermResponse {
-  id?: number;
-  slug?: string;
-  name?: string;
-  description?: string;
-}
-
-interface WordpressMediaResponse {
-  source_url?: string;
-}
-
-interface WordpressPostResponse {
-  id: number;
+// Strapi Types
+interface StrapiPostAttributes {
+  title: string;
   slug: string;
-  status: string;
-  sticky?: boolean;
-  date_gmt?: string;
-  meta?: Record<string, unknown>;
-  title?: WordpressRenderableField;
-  content?: WordpressRenderableField;
-  excerpt?: WordpressRenderableField;
-  _embedded?: {
-    "wp:term"?: unknown[];
-    "wp:featuredmedia"?: unknown[];
+  excerpt: string;
+  content: string;
+  category: string;
+  heroImage: {
+    data: {
+      attributes: {
+        url: string;
+      };
+    } | null;
+  };
+  featured: boolean;
+  publishedAt: string;
+  tags: {
+    data: {
+      id: number;
+      attributes: {
+        name: string;
+        slug: string;
+        color: string;
+      };
+    }[];
   };
 }
-
-const turndown = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced" });
-
-turndown.keep(["pre"]);
-
-const htmlToMarkdown = (html?: string | null) => {
-  if (!html) {
-    return "";
-  }
-  return turndown.turndown(html);
-};
-
-const stripHtml = (html?: string | null) => {
-  if (!html) {
-    return "";
-  }
-  const withoutTags = html.replace(/<[^>]*>/g, " ");
-  return decode(withoutTags.replace(/\s+/g, " ").trim());
-};
 
 const computeReadingTime = (markdown: string) => {
   const words = markdown.split(/\s+/).filter(Boolean).length;
@@ -66,67 +43,36 @@ const computeReadingTime = (markdown: string) => {
   return `${minutes} min read`;
 };
 
-const isTerm = (value: unknown): value is WordpressTermResponse => typeof value === "object" && value !== null;
+const mapStrapiPost = (data: StrapiPostAttributes & { id: number }): Post => {
+  const post = data;
 
-const toTermGroup = (value: unknown): WordpressTermResponse[] =>
-  Array.isArray(value) ? value.filter(isTerm) : [];
+  const heroImageUrl = post.heroImage?.data?.attributes?.url || "";
+  const readingTime = computeReadingTime(post.content || "");
 
-const extractTermGroups = (embedded: WordpressPostResponse["_embedded"]) => {
-  if (!embedded || !Array.isArray(embedded["wp:term"])) {
-    return { categories: [] as WordpressTermResponse[], tags: [] as WordpressTermResponse[] };
-  }
-  const [categoriesRaw, tagsRaw] = embedded["wp:term"] as unknown[];
-  return {
-    categories: toTermGroup(categoriesRaw),
-    tags: toTermGroup(tagsRaw),
-  };
-};
-
-const isMedia = (value: unknown): value is WordpressMediaResponse => typeof value === "object" && value !== null;
-
-const extractFeaturedImage = (embedded: WordpressPostResponse["_embedded"]) => {
-  if (!embedded || !Array.isArray(embedded["wp:featuredmedia"])) {
-    return "";
-  }
-  const media = (embedded["wp:featuredmedia"] as unknown[]).find(isMedia) as WordpressMediaResponse | undefined;
-  return resolveAssetUrl(media?.source_url ?? "");
-};
-
-const mapWordpressTags = (tags: WordpressTermResponse[]): PostTag[] =>
-  tags
-    .map((tag) => ({
-      id: tag.id ? String(tag.id) : tag.slug ?? tag.name ?? "",
-      name: tag.name ?? tag.slug ?? "",
-      color: typeof tag.description === "string" && /^#/u.test(tag.description) ? tag.description : undefined,
-    }))
-    .filter((tag) => tag.id && tag.name);
-
-const mapWordpressPost = (post: WordpressPostResponse): Post => {
-  const { categories, tags } = extractTermGroups(post._embedded);
-  const markdownContent = htmlToMarkdown(post.content?.rendered ?? "");
-  const excerpt = stripHtml(post.excerpt?.rendered ?? "");
-  const readingTime = computeReadingTime(markdownContent);
-  const heroImage = extractFeaturedImage(post._embedded);
-  const publishedAt = post.date_gmt ? new Date(post.date_gmt).toISOString() : null;
+  const tags: PostTag[] = post.tags?.data?.map((t) => ({
+    id: String(t.attributes.slug || t.id), // Use slug or ID
+    name: t.attributes.name,
+    color: t.attributes.color,
+  })) || [];
 
   return {
     id: String(post.id),
-    title: decode(stripHtml(post.title?.rendered ?? post.slug ?? "")) || post.slug,
+    title: post.title,
     slug: post.slug,
-    excerpt,
-    content: markdownContent,
-    category: categories[0]?.name ?? "Uncategorized",
-    tags: mapWordpressTags(tags),
-    heroImage,
-    featured: Boolean(post.sticky),
-    publishedAt,
-    isPublished: post.status === "publish",
+    excerpt: post.excerpt,
+    content: post.content,
+    category: post.category,
+    tags: tags,
+    heroImage: resolveAssetUrl(heroImageUrl),
+    featured: post.featured,
+    publishedAt: post.publishedAt,
+    isPublished: !!post.publishedAt, // Strapi draft/publish system
     meta: {
       readingTime,
     },
     readingTime,
-  };
-};
+  }
+}
 
 const applyClientFilters = (posts: Post[], filters?: PostFilterOptions) => {
   if (!filters) {
@@ -149,21 +95,33 @@ const applyClientFilters = (posts: Post[], filters?: PostFilterOptions) => {
 export const fetchPosts = async (filters?: PostFilterOptions) => {
   if (useMockData) {
     let posts = [...mockPosts];
+    // mock data heroImages are already full URLs or need resolving? 
+    // looking at mockData it has external URLs, but resolveAssetUrl handles valid URLs too.
     posts = posts.map((post) => ({ ...post, heroImage: resolveAssetUrl(post.heroImage) }));
     return applyClientFilters(posts, filters);
   }
 
-  const wordpressPosts = await wordpressFetch<WordpressPostResponse[]>("wp/v2/posts", {
-    query: {
-      status: "publish",
-      per_page: 100,
-      _embed: "1",
-      order: "desc",
-      orderby: "date",
-    },
+  // Build filters for Strapi
+  const strapiFilters: any = {};
+  if (filters?.featured !== undefined) {
+    strapiFilters.featured = { $eq: filters.featured };
+  }
+  // Note: Searching and Category filtering can be done server-side if we mapped exact fields
+  // For 'search', simple '$contains' on title might work.
+  // For now, sticking to fetching all (or paginated) and client-side filtering if the set is small, 
+  // but better to server filter.
+  // Let's do basic server filtering for 'featured'.
+
+  const response = await fetchStrapi<StrapiData<StrapiPostAttributes>[]>("posts", {
+    populate: "tags,heroImage", // Populate relations
+    filters: strapiFilters,
+    sort: "publishedAt:desc",
   });
 
-  const mapped = wordpressPosts.map(mapWordpressPost).filter((post) => post.isPublished);
+  const posts = unwrapStrapi(response.data) as (StrapiPostAttributes & { id: number })[];
+  const mapped = posts.map(mapStrapiPost);
+
+  // Client side filtering for fuzzy search or specifics not easily mapped to top-level params without complex qs
   return applyClientFilters(mapped, filters);
 };
 
@@ -176,30 +134,31 @@ export const fetchPost = async (idOrSlug: string) => {
     return { ...post, heroImage: resolveAssetUrl(post.heroImage) };
   }
 
-  const baseQuery = { _embed: "1" } as const;
-
-  const numericId = Number(idOrSlug);
-  if (!Number.isNaN(numericId) && String(numericId) === idOrSlug) {
-    const wordpressPost = await wordpressFetch<WordpressPostResponse>(`wp/v2/posts/${numericId}`, {
-      query: baseQuery,
-    });
-    const mapped = mapWordpressPost(wordpressPost);
-    if (!mapped.isPublished) {
-      throw new Error("Post not found");
-    }
-    return mapped;
-  }
-
-  const posts = await wordpressFetch<WordpressPostResponse[]>("wp/v2/posts", {
-    query: { ...baseQuery, slug: idOrSlug, per_page: 1 },
+  // Try fetching by slug first
+  const response = await fetchStrapi<StrapiData<StrapiPostAttributes>[]>("posts", {
+    filters: { slug: { $eq: idOrSlug } },
+    populate: "tags,heroImage",
   });
-  const wordpressPost = posts[0];
-  if (!wordpressPost) {
+
+  let data = response.data;
+
+  // If not found, try by ID if it's numeric
+  if (data.length === 0 && !isNaN(Number(idOrSlug))) {
+    const byId = await fetchStrapi<StrapiData<StrapiPostAttributes>>("posts/" + idOrSlug, {
+      populate: "tags,heroImage",
+    }).catch(() => ({ data: null })); // catch 404
+
+    if (byId.data) {
+      // Single entry response
+      const item = unwrapStrapi(byId.data) as (StrapiPostAttributes & { id: number });
+      return mapStrapiPost(item);
+    }
+  }
+
+  if (data.length === 0) {
     throw new Error("Post not found");
   }
-  const mapped = mapWordpressPost(wordpressPost);
-  if (!mapped.isPublished) {
-    throw new Error("Post not found");
-  }
-  return mapped;
+
+  const item = unwrapStrapi(data[0]) as (StrapiPostAttributes & { id: number });
+  return mapStrapiPost(item);
 };
