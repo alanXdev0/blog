@@ -26,28 +26,42 @@ export const fetchTaxonomy = async (): Promise<TaxonomyResponse> => {
     return { categories, tags: Array.from(tagMap.values()) };
   }
 
-  // Categories are now just text fields in Posts, so we either fetch all posts to get unique categories,
-  // or just return the default list if we assume it matches.
-  // Let's return the DEFAULT_POST_CATEGORIES for now as querying all posts just for simple categories is expensive 
-  // without a dedicated content type. If dynamic categories are needed, we should create a 'Category' content type in Strapi.
-  const categories = DEFAULT_POST_CATEGORIES.map((name) => ({ id: name.toLowerCase(), name }));
+  try {
+    // Fetch from dedicated 'categories' collection
+    const categoriesResponse = await fetchStrapi<StrapiData<{ name: string; slug: string }>[]>("categories", {
+      sort: "name:asc",
+      pagination: { pageSize: 100 }
+    });
 
-  const response = await fetchStrapi<StrapiData<StrapiTagAttributes>[]>("tags", {
-    sort: "name:asc",
-    pagination: { pageSize: 100 }
-  });
+    const strapiCategories = unwrapStrapi(categoriesResponse.data) as { name: string; slug: string; id: number }[];
 
-  const strapiTags = unwrapStrapi(response.data) as (StrapiTagAttributes & { id: number })[];
+    const categories = strapiCategories.length > 0
+      ? strapiCategories.map((cat) => ({ id: cat.name, name: cat.name })) // using name as ID for now to match existing frontend logic
+      : DEFAULT_POST_CATEGORIES.map((name) => ({ id: name, name }));
 
-  const tags = strapiTags.map(tag => ({
-    id: tag.slug || String(tag.id),
-    name: tag.name,
-    color: tag.color
-  }));
+    const tagsResponse = await fetchStrapi<StrapiData<StrapiTagAttributes>[]>("tags", {
+      sort: "name:asc",
+      pagination: { pageSize: 100 }
+    });
 
-  return {
-    categories,
-    tags,
-  };
+    const strapiTags = unwrapStrapi(tagsResponse.data) as (StrapiTagAttributes & { id: number })[];
+
+    const tags = strapiTags.map(tag => ({
+      id: tag.slug || String(tag.id),
+      name: tag.name,
+      color: tag.color
+    }));
+
+    return {
+      categories,
+      tags,
+    };
+  } catch (error) {
+    console.error("Failed to fetch taxonomy:", error);
+    return {
+      categories: DEFAULT_POST_CATEGORIES.map((name) => ({ id: name, name })),
+      tags: [],
+    };
+  }
 };
 

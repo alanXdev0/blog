@@ -15,7 +15,14 @@ interface StrapiPostAttributes {
   slug: string;
   excerpt: string;
   content: string | any[];
-  category: string;
+  category: {
+    data: {
+      attributes: {
+        name: string;
+        slug: string;
+      }
+    } | null;
+  } | { name: string; slug: string; } | null; // Handle v4 nested or v5 flat
   heroImage: {
     data: {
       attributes: {
@@ -115,7 +122,7 @@ const mapStrapiPost = (data: StrapiPostAttributes & { id: number }): Post => {
     slug: post.slug,
     excerpt: post.excerpt,
     content: contentMarkdown,
-    category: post.category,
+    category: (post.category as any)?.data?.attributes?.name ?? (post.category as any)?.name ?? "Uncategorized", // Extract name from relation
     tags: tags,
     heroImage: resolveAssetUrl(heroImageUrl),
     featured: post.featured,
@@ -167,7 +174,7 @@ export const fetchPosts = async (filters?: PostFilterOptions) => {
   // Let's do basic server filtering for 'featured'.
 
   const response = await fetchStrapi<StrapiData<StrapiPostAttributes>[]>("posts", {
-    populate: ["tags", "heroImage"], // Populate relations
+    populate: ["tags", "heroImage", "category"], // Populate relations
     filters: strapiFilters,
     sort: "publishedAt:desc",
   });
@@ -191,7 +198,7 @@ export const fetchPost = async (idOrSlug: string) => {
   // Try fetching by slug first
   const response = await fetchStrapi<StrapiData<StrapiPostAttributes>[]>("posts", {
     filters: { slug: { $eq: idOrSlug } },
-    populate: ["tags", "heroImage"],
+    populate: ["tags", "heroImage", "category"],
   });
 
   let data = response.data;
@@ -199,7 +206,7 @@ export const fetchPost = async (idOrSlug: string) => {
   // If not found, try by ID if it's numeric
   if (data.length === 0 && !isNaN(Number(idOrSlug))) {
     const byId = await fetchStrapi<StrapiData<StrapiPostAttributes>>("posts/" + idOrSlug, {
-      populate: ["tags", "heroImage"],
+      populate: ["tags", "heroImage", "category"],
     }).catch(() => ({ data: null })); // catch 404
 
     if (byId.data) {
