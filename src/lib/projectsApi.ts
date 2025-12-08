@@ -14,16 +14,16 @@ interface StrapiProjectAttributes {
         url: string;
       };
     } | null;
-  };
+  } | { url: string; }; // v4 or v5 flat
   tags: string[]; // JSON array
   techStack: string[]; // JSON array
-  status: string;
+  projectStatus: string; // Renamed from status based on user feedback
   sortOrder: number;
 }
 
 const mapStrapiProject = (data: StrapiProjectAttributes & { id: number }): Project => {
   const project = data;
-  const imageUrl = project.image?.data?.attributes?.url || "";
+  const imageUrl = (project.image as any)?.data?.attributes?.url || (project.image as any)?.url || "";
 
   return {
     id: String(project.id),
@@ -33,7 +33,7 @@ const mapStrapiProject = (data: StrapiProjectAttributes & { id: number }): Proje
     image: resolveAssetUrl(imageUrl),
     tags: project.tags || [],
     techStack: project.techStack || [],
-    status: project.status || "active",
+    status: project.projectStatus || "active",
     sortOrder: project.sortOrder ?? 0,
   };
 };
@@ -56,6 +56,6 @@ export const fetchProjects = async () => {
 
   return projects
     .map(mapStrapiProject)
-    .filter((project) => project.status !== 'archived'); // Basic filtering if needed, though 'status' field exists.
+    .filter((project) => project.status !== 'archived');
 };
 

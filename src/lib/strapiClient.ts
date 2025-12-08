@@ -71,12 +71,20 @@ export const fetchStrapi = async <T>(
     const queryString = buildQuery(options);
     const url = `${STRAPI_URL}/api/${endpoint}?${queryString}`;
 
+    const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+    };
+
+    const token = import.meta.env.VITE_STRAPI_API_TOKEN;
+    if (token) {
+        // Cast to 'any' if TS complains about index signature on HeadersInit, but usually it works if it's Record<string,string>
+        (headers as any)['Authorization'] = `Bearer ${token}`;
+    }
+
     const response = await fetch(url, {
         ...options,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(options.headers || {}),
-        },
+        headers,
     });
 
     if (!response.ok) {
@@ -90,12 +98,20 @@ export const fetchStrapi = async <T>(
 
 /**
  * Helper to unwrap the Strapi 'attributes' and 'id' structure into a flat object.
+ * Handles both Strapi v4 (nested attributes) and Strapi v5 (flat) responses.
  */
-export const unwrapStrapi = <T>(data: StrapiData<T> | StrapiData<T>[]): (T & { id: number }) | (T & { id: number })[] => {
+export const unwrapStrapi = <T>(data: any): any => {
+    if (data === null || data === undefined) return data;
+
     if (Array.isArray(data)) {
-        return data.map((item) => ({ id: item.id, ...item.attributes }));
+        return data.map((item) => unwrapStrapi(item));
     }
-    return { id: data.id, ...data.attributes };
+
+    if (data.attributes) {
+        return { id: data.id, ...data.attributes };
+    }
+
+    return data;
 };
 
 export const resolveAssetUrl = (url: string | null | undefined) => {

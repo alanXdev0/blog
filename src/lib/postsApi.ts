@@ -14,7 +14,7 @@ interface StrapiPostAttributes {
   title: string;
   slug: string;
   excerpt: string;
-  content: string;
+  content: string | any[];
   category: string;
   heroImage: {
     data: {
@@ -34,7 +34,7 @@ interface StrapiPostAttributes {
         color: string;
       };
     }[];
-  };
+  } | { id: number; name: string; slug: string; color: string; }[]; // Handle v4 nested or v5 flat
 }
 
 const computeReadingTime = (markdown: string) => {
@@ -43,24 +43,78 @@ const computeReadingTime = (markdown: string) => {
   return `${minutes} min read`;
 };
 
+const blocksToMarkdown = (blocks: any[]): string => {
+  if (!Array.isArray(blocks)) return blocks || "";
+
+  return blocks.map(block => {
+    if (!block || !block.type) return "";
+
+    const childrenText = (block.children || []).map((child: any) => {
+      if (child.type === 'text') {
+        let text = child.text;
+        if (child.bold) text = `**${text}**`;
+        if (child.italic) text = `_${text}_`;
+        if (child.underline) text = `<u>${text}</u>`; // Markdown doesn't support underline natively everywhere
+        if (child.strikethrough) text = `~~${text}~~`;
+        if (child.code) text = `\`${text}\``;
+        if (child.link) text = `[${text}](${child.link})`;
+        return text;
+      }
+      return "";
+    }).join("");
+
+    switch (block.type) {
+      case 'heading':
+        return `${'#'.repeat(block.level || 1)} ${childrenText}\n\n`;
+      case 'paragraph':
+        return `${childrenText}\n\n`;
+      case 'list':
+        const format = block.format === 'ordered' ? (idx: number) => `${idx + 1}.` : () => '-';
+        return (block.children || []).map((item: any, idx: number) => {
+          const itemText = (item.children || []).map((c: any) => c.text).join("");
+          return `${format(idx)} ${itemText}`;
+        }).join("\n") + "\n\n";
+      case 'image':
+        return `![${block.image.alternativeText || ''}](${block.image.url})\n\n`;
+      case 'code':
+        return `\`\`\`\n${childrenText}\n\`\`\`\n\n`;
+      case 'quote':
+        return `> ${childrenText}\n\n`;
+      default:
+        return childrenText + "\n\n";
+    }
+  }).join("");
+};
+
 const mapStrapiPost = (data: StrapiPostAttributes & { id: number }): Post => {
   const post = data;
 
-  const heroImageUrl = post.heroImage?.data?.attributes?.url || "";
-  const readingTime = computeReadingTime(post.content || "");
+  const heroImageUrl = (post.heroImage as any)?.data?.attributes?.url || (post.heroImage as any)?.url || ""; // Handle v4 attributes or v5 flat
 
-  const tags: PostTag[] = post.tags?.data?.map((t) => ({
-    id: String(t.attributes.slug || t.id), // Use slug or ID
-    name: t.attributes.name,
-    color: t.attributes.color,
-  })) || [];
+  const contentMarkdown = typeof post.content === 'string'
+    ? post.content
+    : blocksToMarkdown(post.content as unknown as any[]);
+
+  const readingTime = computeReadingTime(contentMarkdown || "");
+
+  // Check if tags is flattened (v5) or nested (v4)
+  const tagsData = Array.isArray(post.tags) ? post.tags : post.tags?.data || [];
+
+  const tags: PostTag[] = tagsData.map((t: any) => {
+    const attr = t.attributes || t;
+    return {
+      id: String(attr.slug || attr.id),
+      name: attr.name,
+      color: attr.color,
+    };
+  });
 
   return {
     id: String(post.id),
     title: post.title,
     slug: post.slug,
     excerpt: post.excerpt,
-    content: post.content,
+    content: contentMarkdown,
     category: post.category,
     tags: tags,
     heroImage: resolveAssetUrl(heroImageUrl),
@@ -113,7 +167,7 @@ export const fetchPosts = async (filters?: PostFilterOptions) => {
   // Let's do basic server filtering for 'featured'.
 
   const response = await fetchStrapi<StrapiData<StrapiPostAttributes>[]>("posts", {
-    populate: "tags,heroImage", // Populate relations
+    populate: ["tags", "heroImage"], // Populate relations
     filters: strapiFilters,
     sort: "publishedAt:desc",
   });
@@ -137,7 +191,7 @@ export const fetchPost = async (idOrSlug: string) => {
   // Try fetching by slug first
   const response = await fetchStrapi<StrapiData<StrapiPostAttributes>[]>("posts", {
     filters: { slug: { $eq: idOrSlug } },
-    populate: "tags,heroImage",
+    populate: ["tags", "heroImage"],
   });
 
   let data = response.data;
@@ -145,7 +199,7 @@ export const fetchPost = async (idOrSlug: string) => {
   // If not found, try by ID if it's numeric
   if (data.length === 0 && !isNaN(Number(idOrSlug))) {
     const byId = await fetchStrapi<StrapiData<StrapiPostAttributes>>("posts/" + idOrSlug, {
-      populate: "tags,heroImage",
+      populate: ["tags", "heroImage"],
     }).catch(() => ({ data: null })); // catch 404
 
     if (byId.data) {
