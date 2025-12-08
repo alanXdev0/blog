@@ -100,7 +100,7 @@ export const fetchStrapi = async <T>(
  * Helper to unwrap the Strapi 'attributes' and 'id' structure into a flat object.
  * Handles both Strapi v4 (nested attributes) and Strapi v5 (flat) responses.
  */
-export const unwrapStrapi = <T>(data: any): any => {
+export const unwrapStrapi = (data: any): any => {
     if (data === null || data === undefined) return data;
 
     if (Array.isArray(data)) {
